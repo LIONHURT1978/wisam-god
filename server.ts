@@ -112,7 +112,7 @@ app.post('/api/research', async (req: Request, res: Response) => {
     res.flushHeaders?.();
 
     const sendEvent = (payload: Record<string, unknown>) => {
-      if (!res.writableEnded) res.write(`data: ${JSON.stringify(payload)}\\n\\n`);
+      if (!res.writableEnded) res.write(`data: ${JSON.stringify(payload)}\n\n`);
     };
 
     try {

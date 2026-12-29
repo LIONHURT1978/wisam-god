@@ -103,28 +103,65 @@ app.post('/api/research', async (req: Request, res: Response) => {
     .join('\n\n');
 
   try {
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
-      input: userPrompt,
-      system_instruction: SCHOLARLY_SYSTEM_PROMPT,
-      store: false,
-    });
+    // Stream text as soon as Gemini produces it; use minimal thinking for routine Q&A.
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
 
-    const answer = interaction.output_text?.trim() || '';
-    if (!answer) {
-      res.status(502).json({
-        error: lang === 'ar'
-          ? 'لم يرجع الباحث الذكي نصاً. يرجى إعادة المحاولة.'
-          : 'No response text was returned by the research assistant. Please try again.',
+    const sendEvent = (payload: Record<string, unknown>) => {
+      if (!res.writableEnded) res.write(`data: ${JSON.stringify(payload)}\\n\\n`);
+    };
+
+    try {
+      const responseStream = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: userPrompt,
+        system_instruction: SCHOLARLY_SYSTEM_PROMPT,
+        generation_config: {
+          thinking_level: 'minimal',
+          max_output_tokens: mode === 'compare' ? 1800 : 1100,
+        },
+        store: false,
+        stream: true,
       });
-      return;
-    }
 
-    res.json({
-      answer,
-      model: 'gemini-helium',
-      generatedAt: new Date().toISOString(),
-    });
+      let hasText = false;
+      for await (const event of responseStream) {
+        if (event.event_type === 'step.delta' && event.delta && 'text' in event.delta) {
+          const chunk = String(event.delta.text ?? '');
+          if (chunk) {
+            hasText = true;
+            sendEvent({ type: 'chunk', text: chunk });
+          }
+        }
+      }
+
+      if (!hasText) {
+        sendEvent({
+          type: 'error',
+          error: lang === 'ar'
+            ? 'لم يرجع الباحث الذكي نصاً. يرجى إعادة المحاولة.'
+            : 'No response text was returned. Please try again.',
+        });
+      } else {
+        sendEvent({ type: 'done', model: 'gemini-helium', generatedAt: new Date().toISOString() });
+      }
+      res.end();
+    } catch (streamError: unknown) {
+      console.error('Gemini streaming research API error:', streamError);
+      const streamMessage = streamError instanceof Error ? streamError.message : String(streamError);
+      let message = lang === 'ar' ? 'حدث خطأ أثناء معالجة السؤال البحثي. يرجى إعادة المحاولة.' : 'An error occurred while processing the research query.';
+      if (streamMessage.includes('API_KEY_INVALID') || streamMessage.includes('PERMISSION_DENIED') || streamMessage.includes('403')) {
+        message = lang === 'ar' ? 'تعذر التحقق من مفتاح Gemini API.' : 'Unable to authenticate with Gemini API.';
+      } else if (streamMessage.includes('RESOURCE_EXHAUSTED') || streamMessage.includes('429')) {
+        message = lang === 'ar' ? 'تم تجاوز حد الطلبات مؤقتاً. يرجى المحاولة بعد قليل.' : 'Rate limit reached temporarily. Please try again shortly.';
+      }
+      sendEvent({ type: 'error', error: message });
+      res.end();
+    }
   } catch (error: unknown) {
     console.error('Gemini research API error:', error);
     const msg = error instanceof Error ? error.message : String(error);

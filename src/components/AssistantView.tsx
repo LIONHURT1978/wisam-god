@@ -91,7 +91,7 @@ export function AssistantView() {
       let buffer = '';
       let receivedText = false;
       const handleEvent = (rawEvent: string) => {
-        const line = rawEvent.split('\\n').find((item) => item.startsWith('data: '));
+        const line = rawEvent.split('\n').find((item) => item.startsWith('data: '));
         if (!line) return;
         const payload = JSON.parse(line.slice(6)) as { type: string; text?: string; error?: string };
         if (payload.type === 'chunk' && payload.text) {
@@ -107,7 +107,7 @@ export function AssistantView() {
       while (true) {
         const { value, done } = await reader.read();
         buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-        const events = buffer.split('\\n\\n');
+        const events = buffer.split('\n\n');
         buffer = events.pop() || '';
         for (const event of events) handleEvent(event);
         if (done) break;

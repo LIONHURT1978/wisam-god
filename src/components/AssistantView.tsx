@@ -42,7 +42,7 @@ function SafeStructuredText({ text }: { text: string }) {
 export function AssistantView() {
   const { lang, t } = useApp();
   const [question, setQuestion] = useState('');
-  const [mode, setMode] = useState<'standard' | 'compare' | 'terminology'>('compare');
+  const [mode, setMode] = useState<'standard' | 'compare' | 'terminology'>('standard');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ResearchMessage[]>([]);

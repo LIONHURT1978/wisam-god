@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated reader or researcher profile with private PII isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "preferredLang": { "type": "string", "enum": ["ar", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Saved encyclopedia article, figure, comparative topic, or scripture entry for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemType": { "type": "string", "enum": ["article", "personality", "denomination", "comparative", "scripture", "controversy", "source"] },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "section": { "type": "string", "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemType", "itemId", "titleAr", "titleEn", "section", "createdAt"]
+    },
+    "ReadingList": {
+      "title": "ReadingList",
+      "description": "Custom research reading list created by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "itemIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "itemIds", "createdAt", "updatedAt"]
+    },
+    "ScholarComment": {
+      "title": "ScholarComment",
+      "description": "Moderated scholarly commentary submitted on an encyclopedia entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetType": { "type": "string", "enum": ["article", "personality", "denomination", "comparative", "scripture", "controversy"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "body": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "targetType", "targetId", "body", "status", "createdAt", "updatedAt"]
+    },
+    "Contribution": {
+      "title": "Contribution",
+      "description": "User-submitted editorial correction, proposed reference, or research article awaiting review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contributionType": { "type": "string", "enum": ["correction", "reference", "article"] },
+        "targetTitle": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "body": { "type": "string", "minLength": 15, "maxLength": 8000 },
+        "sourceCitation": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "in_review", "approved", "rejected"] },
+        "reviewerNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "contributionType", "targetTitle", "body", "status", "createdAt", "updatedAt"]
+    },
+    "CustomArticle": {
+      "title": "CustomArticle",
+      "description": "Admin-managed encyclopedia articles, entries, and denominations published to the platform.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "section": { "type": "string", "enum": ["islam", "christianity", "judaism", "comparative", "history", "personalities"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "titleAr": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "titleEn": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "summaryAr": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "summaryEn": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "bodyAr": { "type": "string", "minLength": 20, "maxLength": 30000 },
+        "bodyEn": { "type": "string", "maxLength": 30000 },
+        "sources": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "section", "category", "titleAr", "titleEn", "summaryAr", "summaryEn", "bodyAr", "status", "authorId", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative activity log entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetType", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Inquiry submitted via the contact page.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "subject", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to owner and admin."
+    },
+    "/admins/{userId}": {
+      "schema": "AdminRoleMarker",
+      "description": "Trusted administrator marker documents."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "User saved articles and entities."
+    },
+    "/readingLists/{listId}": {
+      "schema": { "$ref": "#/entities/ReadingList" },
+      "description": "User custom reading lists."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ScholarComment" },
+      "description": "Moderated scholarly commentary on entries."
+    },
+    "/contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/Contribution" },
+      "description": "Editorial submissions awaiting review."
+    },
+    "/customArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/CustomArticle" },
+      "description": "Admin-published encyclopedic articles."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit log records."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact page inquiries."
+    }
+  }
+}

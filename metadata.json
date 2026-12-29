@@ -1,0 +1,6 @@
+{
+  "name": "WISAM Religions Encyclopedia",
+  "description": "موسوعة وسام للأديان والمذاهب — A scholarly bilingual encyclopedia documenting Islam, Christianity, and Judaism with comparative studies, historical laboratories, interactive timelines, and an AI research assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -99,7 +99,8 @@ app.post('/api/research', async (req: Request, res: Response) => {
           ? 'المطلوب: ملخص موسوعي موثق ومحايد مع التمييز بين النص الديني والرواية التاريخية والرأي الأكاديمي.'
           : 'Task: Provide a neutral, documented encyclopedic synthesis distinguishing scripture, religious tradition, historical narrative, and academic scholarship.';
 
-  const userPrompt = [\n    CURATED_RESEARCH_GUIDE,
+  const userPrompt = [
+    CURATED_RESEARCH_GUIDE,
     contextTopic && typeof contextTopic === 'string'
       ? `السياق/الموضوع الحالي: ${contextTopic.slice(0, 200)}`
       : null,

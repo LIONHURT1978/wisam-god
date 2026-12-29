@@ -70,18 +70,52 @@ export function AssistantView() {
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: q, mode }]);
     if (!promptText) setQuestion('');
 
+    const assistantId = `a-${Date.now()}`;
+    setMessages((prev) => [...prev, { id: assistantId, role: 'assistant', text: '' }]);
+
     try {
       const response = await fetch('/api/research', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify({ question: q, lang, mode }),
       });
-      const data = await response.json();
-      if (!response.ok) {
+      if (!response.ok || !response.body) {
+        const data = await response.json().catch(() => ({}));
+        setMessages((prev) => prev.filter((message) => message.id !== assistantId));
         setError(data?.error || t('تعذر الحصول على إجابة حالياً.', 'Failed to fetch response.'));
         return;
       }
-      setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', text: data.answer }]);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let receivedText = false;
+      const handleEvent = (rawEvent: string) => {
+        const line = rawEvent.split('\\n').find((item) => item.startsWith('data: '));
+        if (!line) return;
+        const payload = JSON.parse(line.slice(6)) as { type: string; text?: string; error?: string };
+        if (payload.type === 'chunk' && payload.text) {
+          receivedText = true;
+          setMessages((prev) => prev.map((message) =>
+            message.id === assistantId ? { ...message, text: message.text + payload.text } : message
+          ));
+        } else if (payload.type === 'error') {
+          setError(payload.error || t('تعذر الحصول على إجابة حالياً.', 'Failed to fetch response.'));
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        const events = buffer.split('\\n\\n');
+        buffer = events.pop() || '';
+        for (const event of events) handleEvent(event);
+        if (done) break;
+      }
+      if (buffer.trim()) handleEvent(buffer);
+      if (!receivedText) {
+        setMessages((prev) => prev.filter((message) => message.id !== assistantId));
+      }
     } catch {
       setError(t('تعذر الاتصال بخادم الباحث الذكي.', 'Could not reach the research assistant server.'));
     } finally {
